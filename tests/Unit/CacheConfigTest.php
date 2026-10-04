@@ -43,3 +43,21 @@ test('invalid storage falls back to temp dir', function () {
 
     expect($config->storage())->toBe(sys_get_temp_dir());
 });
+
+test('default associative is false', function () {
+    $config = new CacheConfig([]);
+
+    expect($config->associative())->toBeFalse();
+});
+
+test('associative can be set to true', function () {
+    $config = new CacheConfig(['associative' => true]);
+
+    expect($config->associative())->toBeTrue();
+});
+
+test('associative can be set to false explicitly', function () {
+    $config = new CacheConfig(['associative' => false]);
+
+    expect($config->associative())->toBeFalse();
+});

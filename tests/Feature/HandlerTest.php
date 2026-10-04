@@ -31,6 +31,32 @@ dataset('caches', function () {
     ];
 });
 
+dataset('handlers_associative', function () {
+    $tmpFile = sys_get_temp_dir() . '/cache_test_file_assoc_' . uniqid('', true);
+    $tmpSqlite = sys_get_temp_dir() . '/cache_test_sqlite_assoc_' . uniqid('', true);
+
+    mkdir($tmpFile, 0755, true);
+    mkdir($tmpSqlite, 0755, true);
+
+    return [
+        'file'   => [new FileCacheHandler($tmpFile, true)],
+        'sqlite' => [new SqliteCacheHandler($tmpSqlite, true)],
+    ];
+});
+
+dataset('caches_associative', function () {
+    $tmpFile = sys_get_temp_dir() . '/cache_test_file_assoc_' . uniqid('', true);
+    $tmpSqlite = sys_get_temp_dir() . '/cache_test_sqlite_assoc_' . uniqid('', true);
+
+    mkdir($tmpFile, 0755, true);
+    mkdir($tmpSqlite, 0755, true);
+
+    return [
+        'file'   => [new Cache(new CacheConfig(['handler' => 'file', 'storage' => $tmpFile, 'associative' => true]))],
+        'sqlite' => [new Cache(new CacheConfig(['handler' => 'sqlite', 'storage' => $tmpSqlite, 'associative' => true]))],
+    ];
+});
+
 test('set and get round-trip', function ($handler) {
     $handler->set('key', 'value');
 
@@ -106,7 +132,7 @@ test('clear returns true', function ($handler) {
     expect($handler->clear())->toBeTrue();
 })->with('handlers');
 
-test('set and get with array', function ($handler) {
+test('set and get with array returns stdClass by default', function ($handler) {
     $data = ['name' => 'John', 'age' => 30, 'tags' => ['admin', 'user']];
     $handler->set('user', $data);
 
@@ -117,6 +143,15 @@ test('set and get with array', function ($handler) {
         ->and($result->age)->toBe(30)
         ->and($result->tags)->toBe(['admin', 'user']);
 })->with('handlers');
+
+test('set and get with array returns array when associative is true', function ($handler) {
+    $data = ['name' => 'John', 'age' => 30, 'tags' => ['admin', 'user']];
+    $handler->set('user', $data);
+
+    $result = $handler->get('user');
+
+    expect($result)->toBe($data);
+})->with('handlers_associative');
 
 test('set and get with object', function ($handler) {
     $obj = new \stdClass();
@@ -228,7 +263,7 @@ test('cache facade multiple keys are independent', function ($cache) {
         ->and($cache->get('key2'))->toBe('value2');
 })->with('caches');
 
-test('cache facade set and get with array', function ($cache) {
+test('cache facade set and get with array returns stdClass by default', function ($cache) {
     $data = ['name' => 'John', 'age' => 30, 'tags' => ['admin', 'user']];
     $cache->set('user', $data);
 
@@ -239,6 +274,15 @@ test('cache facade set and get with array', function ($cache) {
         ->and($result->age)->toBe(30)
         ->and($result->tags)->toBe(['admin', 'user']);
 })->with('caches');
+
+test('cache facade set and get with array returns array when associative is true', function ($cache) {
+    $data = ['name' => 'John', 'age' => 30, 'tags' => ['admin', 'user']];
+    $cache->set('user', $data);
+
+    $result = $cache->get('user');
+
+    expect($result)->toBe($data);
+})->with('caches_associative');
 
 test('cache facade set and get with object', function ($cache) {
     $obj = new \stdClass();
@@ -359,7 +403,7 @@ test('concurrent sequential writes to same key', function ($handler) {
     expect($handler->get('counter'))->toBe(99);
 })->with('handlers');
 
-test('set and get with nested structures', function ($handler) {
+test('set and get with nested structures returns stdClass by default', function ($handler) {
     $nested = [
         'level1' => [
             'level2' => [
@@ -377,6 +421,23 @@ test('set and get with nested structures', function ($handler) {
         ->and($result->level1->level2->level3->value)->toBe(42)
         ->and($result->items)->toBe([1, 2, 3]);
 })->with('handlers');
+
+test('set and get with nested structures returns array when associative is true', function ($handler) {
+    $nested = [
+        'level1' => [
+            'level2' => [
+                'level3' => ['deep' => true, 'value' => 42],
+            ],
+        ],
+        'items' => [1, 2, 3],
+    ];
+
+    $handler->set('nested', $nested);
+
+    $result = $handler->get('nested');
+
+    expect($result)->toBe($nested);
+})->with('handlers_associative');
 
 test('delete returns appropriate value for nonexistent key', function ($handler) {
     $result = $handler->delete('nonexistent');
