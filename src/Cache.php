@@ -18,8 +18,8 @@
         protected function createHandler(CacheConfigInterface $config): CacheHandlerInterface
         {
             return match ($config->handler()) {
-                'sqlite' => new SqliteCacheHandler($config->storage()),
-                default  => new FileCacheHandler($config->storage()),
+                'sqlite' => new SqliteCacheHandler($config->storage(), $config->associative()),
+                default  => new FileCacheHandler($config->storage(), $config->associative()),
             };
         }
     }

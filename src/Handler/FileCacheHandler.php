@@ -13,7 +13,8 @@
     class FileCacheHandler implements CacheHandlerInterface
     {
         public function __construct(
-            protected string $storage)
+            protected string $storage,
+            protected bool $associative = false)
         { }
 
 
@@ -78,7 +79,7 @@
             $data = stream_get_contents($handle);
             fclose($handle);
 
-            $data = json_decode($data);
+            $data = json_decode($data, $this->associative);
 
             if ($data === null && json_last_error() !== JSON_ERROR_NONE) {
                 unlink($path);

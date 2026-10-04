@@ -27,7 +27,8 @@
 
 
         public function __construct(
-            protected string $storage)
+            protected string $storage,
+            protected bool $associative = false)
         {
             $this->pdo = new PDO('sqlite:' . $storage . '/cache.sqlite');
             $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
@@ -88,7 +89,7 @@
                 return $default;
             }
 
-            $data = json_decode($row['value']);
+            $data = json_decode($row['value'], $this->associative);
 
             if ($data === null && json_last_error() !== JSON_ERROR_NONE) {
                 $this->delete($key);

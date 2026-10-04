@@ -12,4 +12,8 @@
         /** @return string
          */
         public function storage(): string;
+
+        /** @return bool
+         */
+        public function associative(): bool;
     }
