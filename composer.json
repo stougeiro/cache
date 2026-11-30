@@ -40,8 +40,8 @@
         }
     },
     "require": {
-        "php": ">=8.2",
-        "stougeiro/cache-contract": "^1.0"
+        "php": "^8.3",
+        "stougeiro/cache-contract": "^0.1"
     },
     "autoload-dev": {
         "psr-4": {
@@ -58,9 +58,9 @@
         }
     },
     "scripts": {
+        "stan": "@php vendor/bin/phpstan analyse -c phpstan.neon",
         "test": "vendor/bin/pest --testsuite='Test Suite'",
         "test:perf": "vendor/bin/pest --testsuite=Performance",
-        "test:all": "vendor/bin/pest",
-        "analyse": "vendor/bin/phpstan analyse"
+        "test:all": "vendor/bin/pest"
     }
 }
