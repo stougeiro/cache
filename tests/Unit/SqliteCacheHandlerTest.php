@@ -1,6 +1,8 @@
 <?php declare(strict_types=1);
 
+use STDW\Cache\Exception\CacheException;
 use STDW\Cache\Handler\SqliteCacheHandler;
+use Tests\Support\TestableSqliteCacheHandler;
 
 beforeEach(function () {
     $this->handler = new SqliteCacheHandler($this->testStorage);
@@ -96,4 +98,32 @@ test('delete returns true for an existing key', function () {
     $this->handler->set('key', 'value');
 
     expect($this->handler->delete('key'))->toBeTrue();
+});
+
+test('throws CacheException when the database cannot be opened', function () {
+    expect(fn () => new TestableSqliteCacheHandler($this->testStorage, failCreatePdo: true))
+        ->toThrow(CacheException::class);
+});
+
+test('throws CacheException when the configuration fails', function () {
+    expect(fn () => new TestableSqliteCacheHandler($this->testStorage, failConfigure: true))
+        ->toThrow(CacheException::class);
+});
+
+test('throws CacheException when a statement cannot be prepared', function () {
+    expect(fn () => new TestableSqliteCacheHandler($this->testStorage, failPrepare: true))
+        ->toThrow(CacheException::class);
+});
+
+test('returns safe fallbacks when the cache table is unavailable', function () {
+    $this->handler->set('key', 'value');
+
+    $pdo = new PDO('sqlite:' . $this->testStorage . '/cache.sqlite');
+    $pdo->exec('DROP TABLE cache');
+
+    expect($this->handler->has('key'))->toBeFalse()
+        ->and($this->handler->get('key', 'fallback'))->toBe('fallback')
+        ->and($this->handler->set('key', 'value'))->toBeFalse()
+        ->and($this->handler->delete('key'))->toBeFalse()
+        ->and($this->handler->clear())->toBeFalse();
 });

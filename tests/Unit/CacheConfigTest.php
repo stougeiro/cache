@@ -2,6 +2,7 @@
 
 use STDW\Cache\CacheConfig;
 use STDW\Cache\Exception\CacheException;
+use Tests\Support\TestableCacheConfig;
 
 test('default handler is file', function () {
     $config = new CacheConfig([]);
@@ -40,6 +41,30 @@ test('valid storage path is kept', function () {
 
 test('invalid storage throws', function () {
     expect(fn () => new CacheConfig(['storage' => '/dev/null/cache']))
+        ->toThrow(CacheException::class);
+});
+
+test('storage path that is an existing file throws', function () {
+    $path = sys_get_temp_dir() . '/cache_config_file_' . uniqid('', true);
+    file_put_contents($path, 'not a directory');
+
+    try {
+        expect(fn () => new CacheConfig(['storage' => $path]))
+            ->toThrow(CacheException::class);
+    } finally {
+        unlink($path);
+    }
+});
+
+test('non-writable storage throws', function () {
+    expect(fn () => new TestableCacheConfig(['storage' => $this->testStorage], failWritable: true))
+        ->toThrow(CacheException::class);
+});
+
+test('storage creation failure throws', function () {
+    $path = $this->testStorage . DIRECTORY_SEPARATOR . 'newdir';
+
+    expect(fn () => new TestableCacheConfig(['storage' => $path], failMkdir: true))
         ->toThrow(CacheException::class);
 });
 

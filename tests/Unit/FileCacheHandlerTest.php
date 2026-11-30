@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
 
 use STDW\Cache\Handler\FileCacheHandler;
+use Tests\Support\TestableFileCacheHandler;
 
 beforeEach(function () {
     $this->handler = new FileCacheHandler($this->testStorage);
@@ -86,4 +87,40 @@ test('clear keeps non-cache files and directories', function () {
     expect($this->handler->clear())->toBeTrue()
         ->and(is_file($keepFile))->toBeTrue()
         ->and(is_file($keepDir . DIRECTORY_SEPARATOR . 'keep.txt'))->toBeTrue();
+});
+
+test('has and get return fallbacks when the file cannot be opened', function () {
+    $handler = new TestableFileCacheHandler($this->testStorage);
+    $handler->set('key', 'value');
+    $handler->failFopen = true;
+
+    expect($handler->has('key'))->toBeFalse()
+        ->and($handler->get('key', 'fallback'))->toBe('fallback');
+});
+
+test('set returns false when the write fails', function () {
+    $handler = new TestableFileCacheHandler($this->testStorage);
+    $handler->failWrite = true;
+
+    expect($handler->set('key', 'value'))->toBeFalse();
+});
+
+test('set returns false when the rename fails', function () {
+    $handler = new TestableFileCacheHandler($this->testStorage);
+    $handler->failRename = true;
+
+    expect($handler->set('key', 'value'))->toBeFalse();
+});
+
+test('clear returns false when the storage is missing', function () {
+    $handler = new FileCacheHandler($this->testStorage . DIRECTORY_SEPARATOR . 'missing');
+
+    expect($handler->clear())->toBeFalse();
+});
+
+test('clear returns false when the iterator fails', function () {
+    $handler = new TestableFileCacheHandler($this->testStorage);
+    $handler->failIterator = true;
+
+    expect($handler->clear())->toBeFalse();
 });

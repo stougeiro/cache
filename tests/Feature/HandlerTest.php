@@ -453,3 +453,11 @@ test('set returns false when the value cannot be encoded', function ($handler) {
     expect($handler->set('key', INF))->toBeFalse()
         ->and($handler->has('key'))->toBeFalse();
 })->with('handlers');
+
+test('cache facade builds the configured handler', function (string $handler) {
+    $cache = new Cache(new CacheConfig(['handler' => $handler, 'storage' => $this->testStorage]));
+
+    $cache->set('key', 'value');
+
+    expect($cache->get('key'))->toBe('value');
+})->with(['file', 'sqlite']);
