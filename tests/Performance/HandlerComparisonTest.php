@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Cache\Handler\FileCacheHandler;
 use STDW\Cache\Handler\SqliteCacheHandler;

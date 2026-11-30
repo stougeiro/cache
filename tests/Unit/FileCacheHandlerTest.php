@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Cache\Handler\FileCacheHandler;
 
@@ -65,4 +65,25 @@ test('clear removes empty subdirectories', function () {
 
 test('delete returns false for nonexistent key', function () {
     expect($this->handler->delete('nonexistent'))->toBeFalse();
+});
+
+test('delete returns true for an existing key', function () {
+    $this->handler->set('key', 'value');
+
+    expect($this->handler->delete('key'))->toBeTrue();
+});
+
+test('clear keeps non-cache files and directories', function () {
+    $this->handler->set('key', 'value');
+
+    $keepFile = $this->testStorage . DIRECTORY_SEPARATOR . 'keep.txt';
+    $keepDir = $this->testStorage . DIRECTORY_SEPARATOR . 'custom';
+
+    file_put_contents($keepFile, 'keep');
+    mkdir($keepDir, 0755, true);
+    file_put_contents($keepDir . DIRECTORY_SEPARATOR . 'keep.txt', 'keep');
+
+    expect($this->handler->clear())->toBeTrue()
+        ->and(is_file($keepFile))->toBeTrue()
+        ->and(is_file($keepDir . DIRECTORY_SEPARATOR . 'keep.txt'))->toBeTrue();
 });

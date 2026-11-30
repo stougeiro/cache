@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Cache\Cache;
 use STDW\Cache\CacheConfig;
@@ -439,12 +439,17 @@ test('set and get with nested structures returns array when associative is true'
     expect($result)->toBe($nested);
 })->with('handlers_associative');
 
-test('delete returns appropriate value for nonexistent key', function ($handler) {
-    $result = $handler->delete('nonexistent');
+test('delete returns false for a nonexistent key', function ($handler) {
+    expect($handler->delete('nonexistent'))->toBeFalse();
+})->with('handlers');
 
-    if ($handler instanceof FileCacheHandler) {
-        expect($result)->toBeFalse();
-    } else {
-        expect($result)->toBeTrue();
-    }
+test('delete returns true for an existing key', function ($handler) {
+    $handler->set('key', 'value');
+
+    expect($handler->delete('key'))->toBeTrue();
+})->with('handlers');
+
+test('set returns false when the value cannot be encoded', function ($handler) {
+    expect($handler->set('key', INF))->toBeFalse()
+        ->and($handler->has('key'))->toBeFalse();
 })->with('handlers');

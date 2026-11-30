@@ -1,6 +1,7 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Cache\CacheConfig;
+use STDW\Cache\Exception\CacheException;
 
 test('default handler is file', function () {
     $config = new CacheConfig([]);
@@ -14,10 +15,9 @@ test('default storage is sys temp dir', function () {
     expect($config->storage())->toBe(sys_get_temp_dir());
 });
 
-test('invalid handler falls back to file', function () {
-    $config = new CacheConfig(['handler' => 'redis']);
-
-    expect($config->handler())->toBe('file');
+test('invalid handler throws', function () {
+    expect(fn () => new CacheConfig(['handler' => 'redis']))
+        ->toThrow(CacheException::class);
 });
 
 test('handler sqlite is accepted', function () {
@@ -38,10 +38,19 @@ test('valid storage path is kept', function () {
     expect($config->storage())->toBe($this->testStorage);
 });
 
-test('invalid storage falls back to temp dir', function () {
-    $config = new CacheConfig(['storage' => '/nonexistent/path']);
+test('invalid storage throws', function () {
+    expect(fn () => new CacheConfig(['storage' => '/dev/null/cache']))
+        ->toThrow(CacheException::class);
+});
 
-    expect($config->storage())->toBe(sys_get_temp_dir());
+test('missing storage directory is created', function () {
+    $path = sys_get_temp_dir() . '/cache_config_' . uniqid('', true);
+    $config = new CacheConfig(['storage' => $path]);
+
+    expect($config->storage())->toBe($path)
+        ->and(is_dir($path))->toBeTrue();
+
+    rmdir($path);
 });
 
 test('default associative is false', function () {

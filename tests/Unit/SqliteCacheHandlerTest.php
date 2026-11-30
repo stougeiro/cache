@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Cache\Handler\SqliteCacheHandler;
 
@@ -88,6 +88,12 @@ test('prepared statements are reused', function () {
         ->and($this->handler->get('key2'))->toBe('value2');
 });
 
-test('delete returns true even for nonexistent key', function () {
-    expect($this->handler->delete('nonexistent'))->toBeTrue();
+test('delete returns false for a nonexistent key', function () {
+    expect($this->handler->delete('nonexistent'))->toBeFalse();
+});
+
+test('delete returns true for an existing key', function () {
+    $this->handler->set('key', 'value');
+
+    expect($this->handler->delete('key'))->toBeTrue();
 });
