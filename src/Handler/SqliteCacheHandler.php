@@ -36,7 +36,7 @@ class SqliteCacheHandler implements CacheHandlerInterface
         $database = rtrim($storage, '/\\') . DIRECTORY_SEPARATOR . 'cache.sqlite';
 
         try {
-            $this->pdo = new PDO('sqlite:'. $database);
+            $this->pdo = $this->createPdo('sqlite:'. $database);
             $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         } catch (PDOException $exception) {
             throw new CacheException("Could not open the SQLite cache database: {$database}", 0, $exception);
@@ -222,12 +222,22 @@ class SqliteCacheHandler implements CacheHandlerInterface
      */
     protected function prepare(string $sql): PDOStatement
     {
-        $statement = $this->pdo->prepare($sql);
+        $statement = $this->doPrepare($sql);
 
         if ($statement === false) {
             throw new CacheException("Could not prepare the SQLite cache statement: {$sql}");
         }
 
         return $statement;
+    }
+
+    protected function createPdo(string $dsn): PDO
+    {
+        return new PDO($dsn);
+    }
+
+    protected function doPrepare(string $sql): PDOStatement|false
+    {
+        return $this->pdo->prepare($sql);
     }
 }

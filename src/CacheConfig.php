@@ -95,23 +95,37 @@ class CacheConfig implements CacheConfigInterface
             return $this->getDefaultSavePath();
         }
 
+        if (file_exists($path) && ! is_dir($path)) {
+            throw new CacheException("The cache storage path is not a directory: {$path}");
+        }
+
         if ( ! is_dir($path)) {
             $parent = dirname($path);
 
-            if ( ! is_dir($parent) || ! is_writable($parent)) {
+            if ( ! is_dir($parent) || ! $this->doIsWritable($parent)) {
                 throw new CacheException("Could not create the cache storage directory: {$path}");
             }
 
-            if ( ! @mkdir($path, 0755, true) && ! is_dir($path)) {
+            if ( ! $this->doMkdir($path, 0755) && ! is_dir($path)) {
                 throw new CacheException("Could not create the cache storage directory: {$path}");
             }
         }
 
-        if ( ! is_writable($path)) {
+        if ( ! $this->doIsWritable($path)) {
             throw new CacheException("The cache storage directory is not writable: {$path}");
         }
 
         return $path;
+    }
+
+    protected function doMkdir(string $path, int $mode): bool
+    {
+        return @mkdir($path, $mode, true);
+    }
+
+    protected function doIsWritable(string $path): bool
+    {
+        return is_writable($path);
     }
 
     /**

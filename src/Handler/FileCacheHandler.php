@@ -31,7 +31,7 @@ class FileCacheHandler implements CacheHandlerInterface
             return false;
         }
 
-        $handle = fopen($path, 'r');
+        $handle = static::doFopen($path, 'r');
 
         if ($handle === false) {
             return false;
@@ -62,7 +62,7 @@ class FileCacheHandler implements CacheHandlerInterface
             return $default;
         }
 
-        $handle = fopen($path, 'r');
+        $handle = static::doFopen($path, 'r');
 
         if ($handle === false) {
             return $default;
@@ -109,11 +109,11 @@ class FileCacheHandler implements CacheHandlerInterface
         $temporary = $path .'.'. bin2hex(random_bytes(6)) .'.tmp';
         $content = (time() + $ttl) ."\n". $encoded;
 
-        if (file_put_contents($temporary, $content, LOCK_EX) === false) {
+        if (static::doFilePutContents($temporary, $content, LOCK_EX) === false) {
             return false;
         }
 
-        if ( ! @rename($temporary, $path)) {
+        if ( ! static::doRename($temporary, $path)) {
             @unlink($temporary);
 
             return false;
@@ -147,10 +147,7 @@ class FileCacheHandler implements CacheHandlerInterface
         }
 
         try {
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator($this->storage, FilesystemIterator::SKIP_DOTS),
-                RecursiveIteratorIterator::CHILD_FIRST
-            );
+            $iterator = $this->createIterator();
 
             $success = true;
 
@@ -172,6 +169,39 @@ class FileCacheHandler implements CacheHandlerInterface
         } catch (Throwable) {
             return false;
         }
+    }
+
+
+    /**
+     * @return resource|false
+     */
+    protected function doFopen(string $path, string $mode)
+    {
+        return fopen($path, $mode);
+    }
+
+
+    protected function doFilePutContents(string $path, string $contents, int $flags = 0): int|false
+    {
+        return file_put_contents($path, $contents, $flags);
+    }
+
+
+    protected function doRename(string $from, string $to): bool
+    {
+        return @rename($from, $to);
+    }
+
+
+    /**
+     * @return RecursiveIteratorIterator<RecursiveDirectoryIterator>
+     */
+    protected function createIterator(): RecursiveIteratorIterator
+    {
+        return new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($this->storage, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
     }
 
 
