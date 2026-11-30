@@ -1,10 +1,17 @@
 FROM php:8.3-cli
 
-# Opcional: instalar extensões, ferramentas, etc.
+# Extensões necessárias para Pest/PHPUnit, SQLite e ferramentas de desenvolvimento
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
+    libonig-dev \
+    libxml2-dev \
+    && docker-php-ext-install -j"$(nproc)" dom mbstring pdo_sqlite \
     && rm -rf /var/lib/apt/lists/*
+
+# pcov: driver de cobertura leve para os testes (pest --coverage)
+RUN pecl install pcov \
+    && docker-php-ext-enable pcov
 
 # Instalar Composer manualmente (caso não use feature)
 RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" \
