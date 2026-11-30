@@ -62,6 +62,7 @@
         "test": "vendor/bin/pest --testsuite='Test Suite'",
         "test:coverage": "vendor/bin/pest --testsuite='Test Suite' --coverage --min=80",
         "test:perf": "vendor/bin/pest --testsuite=Performance",
+        "test:bench": "@php bench/handler-comparison.php",
         "test:all": "vendor/bin/pest"
     }
 }
