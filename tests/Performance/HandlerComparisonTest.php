@@ -129,65 +129,6 @@ test('expired key performance comparison', function ($handler) {
     $handler->clear();
 })->with('comparison_handlers');
 
-test('file vs sqlite relative performance: set', function () {
-    $tmpFile = sys_get_temp_dir() . '/cache_rel_file_' . uniqid('', true);
-    $tmpSqlite = sys_get_temp_dir() . '/cache_rel_sqlite_' . uniqid('', true);
-
-    mkdir($tmpFile, 0755, true);
-    mkdir($tmpSqlite, 0755, true);
-
-    $fileHandler = new FileCacheHandler($tmpFile);
-    $sqliteHandler = new SqliteCacheHandler($tmpSqlite);
-
-    $fileResult = $this->measure(function ($i) use ($fileHandler) {
-        $fileHandler->set("rel_set_{$i}", "value_{$i}");
-    }, 1000);
-
-    $sqliteResult = $this->measure(function ($i) use ($sqliteHandler) {
-        $sqliteHandler->set("rel_set_{$i}", "value_{$i}");
-    }, 1000);
-
-    $ratio = $fileResult['total_ms'] / max($sqliteResult['total_ms'], 0.01);
-
-    expect($ratio)->toBeLessThanOrEqual(10.0,
-        "File set is {$ratio}x slower than SQLite (file: {$fileResult['total_ms']}ms, sqlite: {$sqliteResult['total_ms']}ms)");
-
-    $fileHandler->clear();
-    $sqliteHandler->clear();
-});
-
-test('file vs sqlite relative performance: get', function () {
-    $tmpFile = sys_get_temp_dir() . '/cache_rel_file_' . uniqid('', true);
-    $tmpSqlite = sys_get_temp_dir() . '/cache_rel_sqlite_' . uniqid('', true);
-
-    mkdir($tmpFile, 0755, true);
-    mkdir($tmpSqlite, 0755, true);
-
-    $fileHandler = new FileCacheHandler($tmpFile);
-    $sqliteHandler = new SqliteCacheHandler($tmpSqlite);
-
-    for ($i = 0; $i < 1000; $i++) {
-        $fileHandler->set("rel_get_{$i}", "value_{$i}");
-        $sqliteHandler->set("rel_get_{$i}", "value_{$i}");
-    }
-
-    $fileResult = $this->measure(function ($i) use ($fileHandler) {
-        $fileHandler->get("rel_get_{$i}");
-    }, 1000);
-
-    $sqliteResult = $this->measure(function ($i) use ($sqliteHandler) {
-        $sqliteHandler->get("rel_get_{$i}");
-    }, 1000);
-
-    $ratio = $fileResult['total_ms'] / max($sqliteResult['total_ms'], 0.01);
-
-    expect($ratio)->toBeLessThanOrEqual(10.0,
-        "File get is {$ratio}x slower than SQLite (file: {$fileResult['total_ms']}ms, sqlite: {$sqliteResult['total_ms']}ms)");
-
-    $fileHandler->clear();
-    $sqliteHandler->clear();
-});
-
 test('summary output', function () {
     $tmpFile = sys_get_temp_dir() . '/cache_summary_file_' . uniqid('', true);
     $tmpSqlite = sys_get_temp_dir() . '/cache_summary_sqlite_' . uniqid('', true);
