@@ -124,3 +124,13 @@ test('clear returns false when the iterator fails', function () {
 
     expect($handler->clear())->toBeFalse();
 });
+
+test('native helpers return false when the operation fails', function () {
+    $handler = new TestableFileCacheHandler($this->testStorage);
+    $missing = $this->testStorage . DIRECTORY_SEPARATOR . 'missing-' . uniqid('', true);
+
+    expect($handler->callDoRename($missing, $missing . '-to'))->toBeFalse()
+        ->and($handler->callDoUnlink($missing))->toBeFalse()
+        ->and($handler->callDoRmdir($missing))->toBeFalse()
+        ->and($handler->callIsEmptyDirectory($missing))->toBeFalse();
+});

@@ -56,4 +56,24 @@ class TestableFileCacheHandler extends FileCacheHandler
 
         return parent::createIterator();
     }
+
+    public function callDoRename(string $from, string $to): bool
+    {
+        return parent::doRename($from, $to);
+    }
+
+    public function callDoUnlink(string $path): bool
+    {
+        return parent::doUnlink($path);
+    }
+
+    public function callDoRmdir(string $path): bool
+    {
+        return parent::doRmdir($path);
+    }
+
+    public function callIsEmptyDirectory(string $path): bool
+    {
+        return parent::isEmptyDirectory($path);
+    }
 }

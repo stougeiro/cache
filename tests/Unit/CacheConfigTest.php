@@ -68,6 +68,12 @@ test('storage creation failure throws', function () {
         ->toThrow(CacheException::class);
 });
 
+test('mkdir helper returns false when creation fails', function () {
+    $config = new TestableCacheConfig([]);
+
+    expect($config->callDoMkdir('/dev/null/cache-' . uniqid('', true), 0755))->toBeFalse();
+});
+
 test('missing storage directory is created', function () {
     $path = sys_get_temp_dir() . '/cache_config_' . uniqid('', true);
     $config = new CacheConfig(['storage' => $path]);

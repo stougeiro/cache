@@ -33,4 +33,9 @@ class TestableCacheConfig extends CacheConfig
 
         return parent::doIsWritable($path);
     }
+
+    public function callDoMkdir(string $path, int $mode): bool
+    {
+        return parent::doMkdir($path, $mode);
+    }
 }
