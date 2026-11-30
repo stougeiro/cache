@@ -2,8 +2,10 @@
 
 namespace STDW\Cache;
 
+use ErrorException;
 use STDW\Cache\Exception\CacheException;
 use STDW\Cache\Spec\CacheConfigInterface;
+use STDW\Cache\Support\Guard;
 
 
 class CacheConfig implements CacheConfigInterface
@@ -120,7 +122,11 @@ class CacheConfig implements CacheConfigInterface
 
     protected function doMkdir(string $path, int $mode): bool
     {
-        return @mkdir($path, $mode, true);
+        try {
+            return (bool) Guard::run(static fn (): bool => mkdir($path, $mode, true));
+        } catch (ErrorException) {
+            return false;
+        }
     }
 
     protected function doIsWritable(string $path): bool

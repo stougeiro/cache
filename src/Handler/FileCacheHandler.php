@@ -3,12 +3,15 @@
 namespace STDW\Cache\Handler;
 
 use STDW\Cache\Spec\CacheHandlerInterface;
+use STDW\Cache\Support\Guard;
 
+use ErrorException;
 use RecursiveIteratorIterator;
 use RecursiveDirectoryIterator;
 use FilesystemIterator;
 use SplFileInfo;
 use Throwable;
+use UnexpectedValueException;
 
 
 class FileCacheHandler implements CacheHandlerInterface
@@ -41,7 +44,7 @@ class FileCacheHandler implements CacheHandlerInterface
         fclose($handle);
 
         if ($line === false || ((int) $line) < time()) {
-            unlink($path);
+            $this->doUnlink($path);
 
             return false;
         }
@@ -72,7 +75,7 @@ class FileCacheHandler implements CacheHandlerInterface
 
         if ($line === false || ((int) $line) < time()) {
             fclose($handle);
-            unlink($path);
+            $this->doUnlink($path);
 
             return $default;
         }
@@ -83,7 +86,7 @@ class FileCacheHandler implements CacheHandlerInterface
         $data = json_decode($data, $this->associative);
 
         if ($data === null && json_last_error() !== JSON_ERROR_NONE) {
-            unlink($path);
+            $this->doUnlink($path);
 
             return $default;
         }
@@ -114,7 +117,7 @@ class FileCacheHandler implements CacheHandlerInterface
         }
 
         if ( ! static::doRename($temporary, $path)) {
-            @unlink($temporary);
+            $this->doUnlink($temporary);
 
             return false;
         }
@@ -134,7 +137,7 @@ class FileCacheHandler implements CacheHandlerInterface
             return false;
         }
 
-        return unlink($path);
+        return $this->doUnlink($path);
     }
 
     /**
@@ -156,12 +159,12 @@ class FileCacheHandler implements CacheHandlerInterface
              */
             foreach ($iterator as $file) {
                 if ($file->isFile() && $file->getExtension() === 'cache') {
-                    $success = @unlink($file->getPathname()) && $success;
+                    $success = $this->doUnlink($file->getPathname()) && $success;
                     continue;
                 }
 
                 if ($file->isDir() && $this->isEmptyDirectory($file->getPathname())) {
-                    @rmdir($file->getPathname());
+                    $this->doRmdir($file->getPathname());
                 }
             }
 
@@ -189,7 +192,29 @@ class FileCacheHandler implements CacheHandlerInterface
 
     protected function doRename(string $from, string $to): bool
     {
-        return @rename($from, $to);
+        try {
+            return (bool) Guard::run(static fn (): bool => rename($from, $to));
+        } catch (ErrorException) {
+            return false;
+        }
+    }
+
+    protected function doUnlink(string $path): bool
+    {
+        try {
+            return (bool) Guard::run(static fn (): bool => unlink($path));
+        } catch (ErrorException) {
+            return false;
+        }
+    }
+
+    protected function doRmdir(string $path): bool
+    {
+        try {
+            return (bool) Guard::run(static fn (): bool => rmdir($path));
+        } catch (ErrorException) {
+            return false;
+        }
     }
 
 
@@ -211,9 +236,13 @@ class FileCacheHandler implements CacheHandlerInterface
      */
     protected function isEmptyDirectory(string $path): bool
     {
-        $entries = @scandir($path);
+        try {
+            $iterator = new FilesystemIterator($path, FilesystemIterator::SKIP_DOTS);
 
-        return $entries !== false && count($entries) === 2;
+            return ! $iterator->valid();
+        } catch (UnexpectedValueException) {
+            return false;
+        }
     }
 
 
